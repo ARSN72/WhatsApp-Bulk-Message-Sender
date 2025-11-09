@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WhatsApp Bulk Sender — Enhanced UI</title>
+<style>
+  :root{
+    --bg:#f4f6f8; --card:#ffffff; --accent:#25D366; --muted:#6b7280;
+    --danger:#ef4444; --accent-dark:#1da84a; --glass: rgba(34,38,49,0.04);
+    --radius:12px; --maxw:1000px;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);
+    color:#0f172a;padding:28px;display:flex;align-items:flex-start;justify-content:center;
+  }
+  .container{
+    width:100%;max-width:var(--maxw);background:var(--card);border-radius:16px;
+    padding:20px 22px;box-shadow:0 6px 24px rgba(15,23,42,0.06);
+  }
+  header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .logo{
+    width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#1fbf57);
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px;
+    box-shadow:0 3px 10px rgba(37,211,102,0.18);
+  }
+  h1{font-size:18px;margin:0}
+  p.lead{margin:0;color:var(--muted);font-size:13px}
+  .top-row{display:flex;gap:12px;align-items:center;margin:12px 0 18px;flex-wrap:wrap}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  button.btn{
+    border:0;padding:10px 12px;border-radius:10px;color:white;font-weight:600;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;font-size:13px;
+  }
+  .btn:disabled{opacity:.55;cursor:not-allowed}
+  .btn.start{background:var(--accent)}
+  .btn.pause{background:#f59e0b}
+  .btn.resume{background:#2563eb}
+  .btn.stop{background:var(--danger)}
+  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--glass);font-weight:600}
+  .meta {margin-left:auto;display:flex;gap:8px;align-items:center}
+  .small{font-size:12px;color:var(--muted)}
+  .layout{display:grid;grid-template-columns:1fr 420px;gap:16px}
+  @media(max-width:920px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--card);padding:12px;border-radius:12px;border:1px solid var(--glass)}
+  label{display:block;font-weight:700;margin-bottom:8px;font-size:13px}
+  textarea,input[type="number"]{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ee;font-size:14px;resize:vertical}
+  textarea{min-height:110px}
+  .progress-wrap{display:flex;align-items:center;gap:12px; margin-bottom:8px}
+  .progress-bar{flex:1;height:14px;background:#eef2f7;border-radius:999px;overflow:hidden}
+  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-dark));transition:width .35s}
+  .pct{min-width:70px;font-weight:700;font-size:13px;color:var(--muted);text-align:right}
+  .info-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+  .chip{background:var(--glass);padding:8px 10px;border-radius:999px;font-size:13px;color:var(--muted)}
+  .options{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+  .log{max-height:260px;overflow:auto;padding:8px;border-radius:10px;background:linear-gradient(180deg,rgba(2,6,23,0.01),transparent)}
+  .log-item{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;margin-bottom:6px;background:rgba(0,0,0,0.01)}
+  .log-time{font-size:11px;color:var(--muted);min-width:72px}
+  .log-status{font-size:12px;color:var(--muted)}
+  .status-sent{color:var(--accent)}
+  .status-pending{color:#f59e0b}
+  .status-stopped{color:var(--danger)}
+  .footer-actions{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+  .small-muted{font-size:12px;color:var(--muted)}
+  .flex-between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+</style>
+</head>
+<body>
+<div class="container" role="main">
+  <header>
+    <div class="logo">WA</div>
+    <div>
+      <h1>WhatsApp Bulk Sender</h1>
+      <p class="lead">Manual open mode — opens chat links for you to send. Enhanced UI with logs & controls.</p>
+    </div>
+  </header>
+
+  <div class="top-row">
+    <div class="controls">
+      <button id="startBtn" class="btn start" onclick="startSending()">▶ Start</button>
+      <button id="pauseBtn" class="btn pause" onclick="pauseSending()" disabled>⏸ Pause</button>
+      <button id="resumeBtn" class="btn resume" onclick="resumeSending()" disabled>⏯ Resume</button>
+      <button id="stopBtn" class="btn stop" onclick="stopSending()" disabled>⛔ Stop</button>
+      <button class="btn ghost" onclick="showPreview()">Preview Message</button>
+    </div>
+
+    <div class="meta">
+      <div class="small">Next in: <span id="timerText">—</span></div>
+      <div class="small">Status: <strong id="statusText">Waiting</strong></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="progress-wrap">
+      <div class="progress-bar" aria-hidden="true">
+        <div id="progressFill" class="progress-fill"></div>
+      </div>
+      <div class="pct" id="progressPct">0%</div>
+    </div>
+    <div class="info-row">
+      <div class="chip">Total: <span id="totalCount">0</span></div>
+      <div class="chip">Sent: <span id="sentCount">0</span></div>
+      <div class="chip">Remaining: <span id="remainingCount">0</span></div>
+      <div class="chip">Delay: <span id="delayLabel">15000ms</span></div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <label for="numbers">Phone numbers (one per line, country code)</label>
+        <textarea id="numbers" placeholder="919876543210&#10;919876543211" rows="12"></textarea>
+        <div class="footer-actions">
+          <button class="btn ghost" onclick="pasteNumbers()">Paste from clipboard</button>
+          <button class="btn ghost" onclick="clearNumbers()">Clear</button>
+          <button class="btn ghost" onclick="importSample()">Insert sample</button>
+          <div style="flex:1"></div>
+          <div class="small-muted">Parsed count: <span id="parsedCount">0</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label for="log">Activity log</label>
+        <div id="log" class="log" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card">
+        <label for="message">Message to send</label>
+        <textarea id="message" rows="9">Hello! I’m Arshan, your Student Coordinator for the Internship with the Mayor, Indore.
+
+All internship-related updates, schedules, and announcements will be shared in our official WhatsApp group.
+
+Kindly join using the link below so you don’t miss anything:
+🔗 https://chat.whatsapp.com/DdTD7oCLVPPCIPKuBSdjfz?mode=wwt</textarea>
+
+        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
+          <div style="flex:1">
+            <label for="delay">Delay between opens (ms)</label>
+            <input id="delay" type="number" value="15000" min="1000" />
+          </div>
+          <div style="width:120px">
+            <label>&nbsp;</label>
+            <button class="btn start" style="width:100%" onclick="copyMessage()">Copy</button>
+          </div>
+        </div>
+
+        <div class="options">
+          <label style="font-weight:700">Mode:</label>
+          <select id="openTarget" style="padding:8px;border-radius:8px;border:1px solid #e6e9ee">
+            <option value="_blank">Open in new tab (default)</option>
+            <option value="_self">Open in current tab (not recommended)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* state */
+let numbers = [];
+let message = "";
+let delay = 15000;
+let index = 0;
+let paused = false;
+let stopped = false;
+let countdownInterval = null;
+let scheduledTimeout = null;
+let logEl = document.getElementById("log");
+
+/* helpers */
+function parseNumbersRaw(raw){
+  return raw.split(/[\n,;]+/)
+    .map(s => s.trim().replace(/[^\d+]/g,""))
+    .filter(s => s.length >= 8);
+}
+
+function formatTime(ts = Date.now()){
+  const d = new Date(ts);
+  return d.toLocaleTimeString();
+}
+
+function addLog(msg, cls){
+  const div = document.createElement("div");
+  div.className = "log-item";
+  div.innerHTML = `<div class="log-time">${formatTime()}</div><div class="log-status ${cls||""}">${msg}</div>`;
+  logEl.prepend(div);
+}
+
+function updateCounts(){
+  document.getElementById("totalCount").innerText = numbers.length;
+  document.getElementById("sentCount").innerText = index;
+  document.getElementById("remainingCount").innerText = Math.max(numbers.length - index, 0);
+  const pct = numbers.length === 0 ? 0 : Math.round((index / numbers.length) * 100);
+  document.getElementById("progressFill").style.width = pct + "%";
+  document.getElementById("progressPct").innerText = pct + "%";
+  document.getElementById("parsedCount").innerText = numbers.length;
+  document.getElementById("delayLabel").innerText = (delay||0) + "ms";
+}
+
+function setButtons({start, pause, resume, stop}){
+  document.getElementById("startBtn").disabled = !start;
+  document.getElementById("pauseBtn").disabled = !pause;
+  document.getElementById("resumeBtn").disabled = !resume;
+  document.getElementById("stopBtn").disabled = !stop;
+}
+
+/* timer / scheduling */
+function clearTimers(){
+  if(countdownInterval){ clearInterval(countdownInterval); countdownInterval = null; }
+  if(scheduledTimeout){ clearTimeout(scheduledTimeout); scheduledTimeout = null; }
+}
+
+function runCountdown(seconds){
+  clearTimers();
+  document.getElementById("timerText").innerText = seconds + "s";
+  countdownInterval = setInterval(()=>{
+    if(paused || stopped){ clearInterval(countdownInterval); countdownInterval = null; return; }
+    seconds--;
+    document.getElementById("timerText").innerText = (seconds>0? seconds + "s":"0s");
+    if(seconds <= 0){ clearInterval(countdownInterval); countdownInterval=null; }
+  },1000);
+}
+
+/* main flow */
+function startSending(){
+  paused = false; stopped = false;
+  const raw = document.getElementById("numbers").value.trim();
+  message = document.getElementById("message").value;
+  delay = parseInt(document.getElementById("delay").value) || 15000;
+
+  numbers = parseNumbersRaw(raw);
+
+  if(numbers.length === 0){ alert("No valid numbers found."); return; }
+
+  index = 0;
+  updateCounts();
+  addLog("Started sending to " + numbers.length + " numbers", "status-pending");
+  updateStatus("Running");
+  setButtons({start:false,pause:true,resume:false,stop:true});
+  openNext();
+}
+
+function pauseSending(){
+  if(stopped) return;
+  paused = true;
+  clearTimers();
+  updateStatus("Paused");
+  addLog("Paused", "status-pending");
+  setButtons({start:false,pause:false,resume:true,stop:true});
+}
+
+function resumeSending(){
+  if(!paused || stopped) return;
+  paused = false;
+  updateStatus("Resuming...");
+  addLog("Resumed", "status-pending");
+  setButtons({start:false,pause:true,resume:false,stop:true});
+  openNext();
+}
+
+function stopSending(){
+  stopped = true;
+  paused = false;
+  clearTimers();
+  updateStatus("Stopped");
+  addLog("Stopped by user", "status-stopped");
+  setButtons({start:true,pause:false,resume:false,stop:false});
+  document.getElementById("timerText").innerText = "—";
+}
+
+function openNext(){
+  // avoid duplicate scheduling
+  if(paused || stopped) return;
+  if(index >= numbers.length){
+    updateStatus("Completed");
+    addLog("All links opened.", "status-sent");
+    setButtons({start:true,pause:false,resume:false,stop:false});
+    document.getElementById("timerText").innerText = "—";
+    updateCounts();
+    return;
+  }
+
+  const num = numbers[index];
+  const target = document.getElementById("openTarget").value || "_blank";
+  const url = `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+
+  try{
+    window.open(url, target);
+    addLog(`Opened: ${num}`, "status-sent");
+  }catch(e){
+    addLog(`Failed to open: ${num}`, "status-stopped");
+  }
+
+  index++;
+  updateCounts();
+
+  // schedule next
+  runCountdown(Math.ceil(delay/1000));
+  clearTimeout(scheduledTimeout);
+  scheduledTimeout = setTimeout(()=>{
+    scheduledTimeout = null;
+    if(!paused && !stopped) openNext();
+  }, delay);
+}
+
+/* UI helpers */
+function updateStatus(text){ document.getElementById("statusText").innerText = text; }
+
+function showPreview(){
+  const msg = document.getElementById("message").value;
+  alert("Message preview:\n\n" + msg);
+}
+
+function copyMessage(){
+  navigator.clipboard?.writeText(document.getElementById("message").value)
+    .then(()=> alert("Message copied to clipboard"))
+    .catch(()=> alert("Unable to copy"));
+}
+
+function pasteNumbers(){
+  navigator.clipboard?.readText().then(t=>{
+    if(t){ document.getElementById("numbers").value = t; document.getElementById("parsedCount").innerText = parseNumbersRaw(t).length; }
+  }).catch(()=> alert("Paste unavailable"));
+}
+
+function clearNumbers(){
+  document.getElementById("numbers").value = "";
+  document.getElementById("parsedCount").innerText = "0";
+}
+
+function importSample(){
+  const sample = "919876543210\n919876543211\n919876543212";
+  document.getElementById("numbers").value = sample;
+  document.getElementById("parsedCount").innerText = 3;
+}
+
+/* keep UI in sync on change */
+document.getElementById("numbers").addEventListener("input", e=>{
+  document.getElementById("parsedCount").innerText = parseNumbersRaw(e.target.value).length;
+});
+document.getElementById("delay").addEventListener("input", e=>{
+  document.getElementById("delayLabel").innerText = (parseInt(e.target.value)||0) + "ms";
+});
+
+/* init */
+updateCounts();
+setButtons({start:true,pause:false,resume:false,stop:false});
+updateStatus("Waiting...");
+addLog("Ready", "");
+</script>
+</body>
+</html>

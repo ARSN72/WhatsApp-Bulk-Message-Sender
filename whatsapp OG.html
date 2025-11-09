@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bulk WhatsApp Message Opener</title>
+
+<style>
+body { font-family: Arial, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; line-height: 1.6; }
+textarea, input, button { width: 100%; margin-top: 8px; padding: 10px; font-size: 15px; }
+button { background-color: #25D366; border: none; color: white; font-weight: bold; cursor: pointer; border-radius: 6px; margin-right: 5px; }
+button:hover { background-color: #1ebf5b; }
+
+.progress-container {
+  width: 100%;
+  background: #ddd;
+  height: 20px;
+  border-radius: 10px;
+  margin-top: 15px;
+}
+.progress-bar {
+  height: 100%;
+  width: 0%;
+  background: #25D366;
+  border-radius: 10px;
+  transition: width 0.3s;
+}
+.status { margin-top: 10px; font-size: 14px; }
+.timer { font-size: 16px; font-weight: bold; color: #ff4800; margin-top: 5px; }
+</style>
+</head>
+
+<body>
+
+<h2>Bulk WhatsApp Chat Opener (Pause / Stop / Progress / Timer)</h2>
+
+<label>Enter phone numbers (comma or newline separated, with country code):</label>
+<textarea id="numbers" rows="8" placeholder="919876543210&#10;919876543211&#10;919876543212"></textarea>
+
+<label>Message to send (auto-pre-filled in WhatsApp chat):</label>
+<textarea id="message" rows="4">For more details about the internship with the Mayor, join our WhatsApp group using the link below:
+https://chat.whatsapp.com/DdTD7oCLVPPCIPKuBSdjfz?mode=wwt</textarea>
+
+<label>Delay between openings (milliseconds):</label>
+<input type="number" id="delay" value="5000" />
+
+<button onclick="startSending()">Start</button>
+<button onclick="pauseSending()">Pause</button>
+<button onclick="resumeSending()">Resume</button>
+<button onclick="stopSending()">Stop</button>
+
+<div class="progress-container">
+  <div class="progress-bar" id="progressBar"></div>
+</div>
+
+<div class="status" id="statusText">Waiting...</div>
+<div class="timer" id="timerText"></div>
+
+<script>
+let numbers = [];
+let message = "";
+let delay = 3000;
+let index = 0;
+let paused = false;
+let stopped = false;
+let countdown;
+let countdownRemaining;
+
+function startSending() {
+  stopped = false;
+  paused = false;
+
+  const numbersInput = document.getElementById('numbers').value.trim();
+  message = document.getElementById('message').value;
+  delay = parseInt(document.getElementById('delay').value) || 3000;
+
+  numbers = numbersInput
+    .split(/[\n,]+/)
+    .map(n => n.trim().replace(/[^\d]/g, ''))
+    .filter(n => n.length >= 8);
+
+  if (numbers.length === 0) {
+    alert("No valid numbers found.");
+    return;
+  }
+
+  index = 0;
+  updateProgress();
+  runTimer();
+  openNext();
+}
+
+function pauseSending() {
+  paused = true;
+  updateStatus("⏸️ Paused");
+  clearInterval(countdown);
+}
+
+function resumeSending() {
+  if (paused) {
+    paused = false;
+    updateStatus("▶️ Resuming...");
+    runTimer();
+    openNext();
+  }
+}
+
+function stopSending() {
+  stopped = true;
+  paused = false;
+  clearInterval(countdown);
+  updateStatus("🛑 Stopped");
+  document.getElementById("timerText").innerHTML = "";
+}
+
+function runTimer() {
+  countdownRemaining = delay / 1000;
+  document.getElementById("timerText").innerHTML =
+    `⏳ Next message in: ${countdownRemaining}s`;
+
+  countdown = setInterval(() => {
+    if (paused || stopped) return;
+    countdownRemaining--;
+    document.getElementById("timerText").innerHTML =
+      `⏳ Next message in: ${countdownRemaining}s`;
+    if (countdownRemaining <= 0) clearInterval(countdown);
+  }, 1000);
+}
+
+function openNext() {
+  if (paused || stopped) return;
+
+  if (index >= numbers.length) {
+    updateStatus("✅ Done sending to all numbers.");
+    clearInterval(countdown);
+    document.getElementById("timerText").innerHTML = "";
+    return;
+  }
+
+  const num = numbers[index];
+  const url = `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+  window.open(url, "_blank");
+
+  index++;
+  updateProgress();
+
+  setTimeout(() => {
+    if (!paused && !stopped) {
+      runTimer();
+      openNext();
+    }
+  }, delay);
+}
+
+function updateProgress() {
+  const progress = (index / numbers.length) * 100;
+  document.getElementById("progressBar").style.width = progress + "%";
+  updateStatus(`Sent: ${index} / ${numbers.length} | Remaining: ${numbers.length - index}`);
+}
+
+function updateStatus(text) {
+  document.getElementById("statusText").innerText = text;
+}
+</script>
+
+</body>
+</html>
