@@ -1,356 +1,526 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
+<meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>WhatsApp Bulk Sender — Enhanced UI</title>
+<title>WhatsApp Bulk Sender — Fixed & Improved</title>
+
+<!-- SheetJS for Excel (.xlsx) parsing -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
 <style>
-  :root{
-    --bg:#f4f6f8; --card:#ffffff; --accent:#25D366; --muted:#6b7280;
-    --danger:#ef4444; --accent-dark:#1da84a; --glass: rgba(34,38,49,0.04);
-    --radius:12px; --maxw:1000px;
-  }
-  *{box-sizing:border-box}
-  body{
-    margin:0;font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);
-    color:#0f172a;padding:28px;display:flex;align-items:flex-start;justify-content:center;
-  }
-  .container{
-    width:100%;max-width:var(--maxw);background:var(--card);border-radius:16px;
-    padding:20px 22px;box-shadow:0 6px 24px rgba(15,23,42,0.06);
-  }
-  header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-  .logo{
-    width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#1fbf57);
-    display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px;
-    box-shadow:0 3px 10px rgba(37,211,102,0.18);
-  }
-  h1{font-size:18px;margin:0}
-  p.lead{margin:0;color:var(--muted);font-size:13px}
-  .top-row{display:flex;gap:12px;align-items:center;margin:12px 0 18px;flex-wrap:wrap}
-  .controls{display:flex;gap:8px;flex-wrap:wrap}
-  button.btn{
-    border:0;padding:10px 12px;border-radius:10px;color:white;font-weight:600;cursor:pointer;
-    display:inline-flex;align-items:center;gap:8px;font-size:13px;
-  }
-  .btn:disabled{opacity:.55;cursor:not-allowed}
-  .btn.start{background:var(--accent)}
-  .btn.pause{background:#f59e0b}
-  .btn.resume{background:#2563eb}
-  .btn.stop{background:var(--danger)}
-  .btn.ghost{background:transparent;color:var(--muted);border:1px solid var(--glass);font-weight:600}
-  .meta {margin-left:auto;display:flex;gap:8px;align-items:center}
-  .small{font-size:12px;color:var(--muted)}
-  .layout{display:grid;grid-template-columns:1fr 420px;gap:16px}
-  @media(max-width:920px){.layout{grid-template-columns:1fr}}
-  .card{background:var(--card);padding:12px;border-radius:12px;border:1px solid var(--glass)}
-  label{display:block;font-weight:700;margin-bottom:8px;font-size:13px}
-  textarea,input[type="number"]{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ee;font-size:14px;resize:vertical}
-  textarea{min-height:110px}
-  .progress-wrap{display:flex;align-items:center;gap:12px; margin-bottom:8px}
-  .progress-bar{flex:1;height:14px;background:#eef2f7;border-radius:999px;overflow:hidden}
-  .progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-dark));transition:width .35s}
-  .pct{min-width:70px;font-weight:700;font-size:13px;color:var(--muted);text-align:right}
-  .info-row{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
-  .chip{background:var(--glass);padding:8px 10px;border-radius:999px;font-size:13px;color:var(--muted)}
-  .options{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
-  .log{max-height:260px;overflow:auto;padding:8px;border-radius:10px;background:linear-gradient(180deg,rgba(2,6,23,0.01),transparent)}
-  .log-item{display:flex;align-items:center;gap:10px;padding:8px;border-radius:8px;margin-bottom:6px;background:rgba(0,0,0,0.01)}
-  .log-time{font-size:11px;color:var(--muted);min-width:72px}
-  .log-status{font-size:12px;color:var(--muted)}
-  .status-sent{color:var(--accent)}
-  .status-pending{color:#f59e0b}
-  .status-stopped{color:var(--danger)}
-  .footer-actions{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
-  .small-muted{font-size:12px;color:var(--muted)}
-  .flex-between{display:flex;justify-content:space-between;align-items:center;gap:8px}
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --accent:#25D366; --danger:#ef4444;
+  --muted:#6b7280; --accent-dark:#1da84a; --glass:rgba(34,38,49,0.04);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,Segoe UI,Arial,sans-serif;background:var(--bg);padding:28px;display:flex;justify-content:center}
+.container{width:100%;max-width:1250px;background:var(--card);padding:22px;border-radius:16px;box-shadow:0 6px 24px rgba(15,23,42,0.06);display:grid;grid-template-columns:1fr 360px;gap:16px}
+header{grid-column:1/-1;display:flex;gap:12px;margin-bottom:12px;align-items:center}
+.logo{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#1fbf57);display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-size:18px}
+h1{font-size:18px}
+.lead{font-size:13px;color:var(--muted)}
+
+.buttons{grid-column:1/-1;display:flex;justify-content:center;gap:8px;margin-bottom:8px}
+button{border:none;border-radius:8px;padding:10px 14px;cursor:pointer;font-size:13px;font-weight:600}
+.btn-start{background:var(--accent);color:#fff}
+.btn-pause{background:#ff9900;color:#fff}
+.btn-resume{background:#2563eb;color:#fff}
+.btn-stop{background:var(--danger);color:#fff}
+.btn-nav{background:#334155;color:#fff}
+.btn-ghost{background:transparent;border:1px solid var(--glass);color:var(--muted)}
+
+.card{background:#fff;padding:12px;border-radius:12px;border:1px solid var(--glass)}
+textarea,input{width:100%;border-radius:8px;border:1px solid #ddd;padding:10px;font-size:14px}
+
+.progress-wrap{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+.progress-bar{flex:1;height:12px;background:#e5e7eb;border-radius:999px}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent-dark));border-radius:999px}
+
+.chip{background:var(--glass);padding:6px 12px;border-radius:999px;font-size:13px;color:var(--muted)}
+.info-row{display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+.prev-current-next{display:flex;gap:10px;justify-content:center;font-size:14px;color:var(--muted)}
+
+.log{
+  height:300px;   /* 👈 limit the height */
+  overflow-y:auto;
+  padding:8px;
+  margin-top:8px;
+  border: 1px solid rgba(0,0,0,.08);
+  border-radius: 6px;
+}
+
+.log-item{padding:6px;border-radius:8px;font-size:13px;margin-bottom:6px;background:rgba(0,0,0,0.03)}
+.log-time{font-size:11px;color:var(--muted);margin-right:8px}
+.small{font-size:13px;color:var(--muted)}
+.controls-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 </style>
 </head>
 <body>
-<div class="container" role="main">
+<div class="container">
+
   <header>
     <div class="logo">WA</div>
     <div>
       <h1>WhatsApp Bulk Sender</h1>
-      <p class="lead">Manual open mode — opens chat links for you to send. Enhanced UI with logs & controls.</p>
+      <div class="lead">Safe manual-send mode. Upload CSV/.xlsx, navigate Prev/Next, pause/resume, view log.</div>
     </div>
   </header>
 
-  <div class="top-row">
-    <div class="controls">
-      <button id="startBtn" class="btn start" onclick="startSending()">▶ Start</button>
-      <button id="pauseBtn" class="btn pause" onclick="pauseSending()" disabled>⏸ Pause</button>
-      <button id="resumeBtn" class="btn resume" onclick="resumeSending()" disabled>⏯ Resume</button>
-      <button id="stopBtn" class="btn stop" onclick="stopSending()" disabled>⛔ Stop</button>
-      <button class="btn ghost" onclick="showPreview()">Preview Message</button>
-    </div>
-
-    <div class="meta">
-      <div class="small">Next in: <span id="timerText">—</span></div>
-      <div class="small">Status: <strong id="statusText">Waiting</strong></div>
-    </div>
+  <!-- centered top buttons -->
+  <div class="buttons">
+    <button id="prevBtn" class="btn-nav" disabled>⬅ Prev</button>
+    <button id="startBtn" class="btn-start">Start</button>
+    <button id="pauseBtn" class="btn-pause" disabled>Pause</button>
+    <button id="resumeBtn" class="btn-resume" disabled>Resume</button>
+    <button id="stopBtn" class="btn-stop" disabled>Stop</button>
+    <button id="nextBtn" class="btn-nav" disabled>Next ➡</button>
   </div>
 
-  <div class="card" style="margin-bottom:12px">
-    <div class="progress-wrap">
-      <div class="progress-bar" aria-hidden="true">
-        <div id="progressFill" class="progress-fill"></div>
-      </div>
-      <div class="pct" id="progressPct">0%</div>
-    </div>
-    <div class="info-row">
-      <div class="chip">Total: <span id="totalCount">0</span></div>
-      <div class="chip">Sent: <span id="sentCount">0</span></div>
-      <div class="chip">Remaining: <span id="remainingCount">0</span></div>
-      <div class="chip">Delay: <span id="delayLabel">15000ms</span></div>
-    </div>
-  </div>
-
-  <div class="layout">
-    <div>
-      <div class="card" style="margin-bottom:12px">
-        <label for="numbers">Phone numbers (one per line, country code)</label>
-        <textarea id="numbers" placeholder="919876543210&#10;919876543211" rows="12"></textarea>
-        <div class="footer-actions">
-          <button class="btn ghost" onclick="pasteNumbers()">Paste from clipboard</button>
-          <button class="btn ghost" onclick="clearNumbers()">Clear</button>
-          <button class="btn ghost" onclick="importSample()">Insert sample</button>
-          <div style="flex:1"></div>
-          <div class="small-muted">Parsed count: <span id="parsedCount">0</span></div>
-        </div>
+  <!-- left column -->
+  <div>
+    <div class="card" style="margin-bottom:12px">
+      <div class="progress-wrap">
+        <div class="progress-bar"><div id="progressFill" class="progress-fill"></div></div>
+        <div id="progressPct">0%</div>
       </div>
 
-      <div class="card">
-        <label for="log">Activity log</label>
-        <div id="log" class="log" aria-live="polite"></div>
+      <div class="prev-current-next" style="margin-bottom:8px">
+        Prev: <strong id="prevNumber">—</strong> &nbsp;|&nbsp;
+        Current: <strong id="currentNumber">—</strong> &nbsp;|&nbsp;
+        Next: <strong id="nextNumber">—</strong>
+      </div>
+
+      <div class="info-row">
+        <div class="chip">Total: <span id="totalCount">0</span></div>
+        <div class="chip">Sent: <span id="sentCount">0</span></div>
+        <div class="chip">Remaining: <span id="remainingCount">0</span></div>
+        <div class="chip">Delay: <span id="delayLabel">15000ms</span></div>
+        <div class="chip">Next in: <span id="timerText">—</span></div>
       </div>
     </div>
 
-    <div>
-      <div class="card">
-        <label for="message">Message to send</label>
-        <textarea id="message" rows="9">Hello! I’m Arshan, your Student Coordinator for the Internship with the Mayor, Indore.
+    <div class="card" style="margin-bottom:12px">
+      <label>Phone numbers (one per line)</label>
+      <textarea id="numbers" rows="12" placeholder="919876543210&#10;919876543211"></textarea>
+
+      <div class="controls-row" style="margin-top:8px">
+        <button id="pasteBtn" class="btn-ghost">Paste</button>
+        <button id="clearBtn" class="btn-ghost">Clear</button>
+
+        <input id="fileUpload" type="file" accept=".csv,.xlsx, .txt" onchange="handleFile(event)" style="display:none" />
+        <button id="fileBtn" class="btn-ghost">Upload CSV / XLSX</button>
+
+        <div style="flex:1"></div>
+        <div class="small">Parsed: <b id="parsedCount">0</b></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label>Message to send</label>
+      <textarea id="message" rows="8">Hello! I’m Arshan, your Student Coordinator for the Internship with the Mayor, Indore.
 
 All internship-related updates, schedules, and announcements will be shared in our official WhatsApp group.
 
 Kindly join using the link below so you don’t miss anything:
 🔗 https://chat.whatsapp.com/DdTD7oCLVPPCIPKuBSdjfz?mode=wwt</textarea>
 
-        <div style="margin-top:10px;display:flex;gap:8px;align-items:center">
-          <div style="flex:1">
-            <label for="delay">Delay between opens (ms)</label>
-            <input id="delay" type="number" value="15000" min="1000" />
-          </div>
-          <div style="width:120px">
-            <label>&nbsp;</label>
-            <button class="btn start" style="width:100%" onclick="copyMessage()">Copy</button>
-          </div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:flex-end">
+        <div style="flex:1">
+          <label class="small">Delay between opens (ms)</label>
+          <input id="delay" type="number" value="15000" min="1000" />
         </div>
-
-        <div class="options">
-          <label style="font-weight:700">Mode:</label>
-          <select id="openTarget" style="padding:8px;border-radius:8px;border:1px solid #e6e9ee">
-            <option value="_blank">Open in new tab (default)</option>
-            <option value="_self">Open in current tab (not recommended)</option>
-          </select>
+        <div style="width:120px">
+          <button id="copyMsgBtn" class="btn-start" style="width:100%">Copy</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- right column (activity log) -->
+  <div class="card" style="height:100%;">
+    <label>Activity Log</label>
+    <div id="log" class="log" aria-live="polite"></div>
+
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button id="copyLogBtn" class="btn-ghost">Copy Log</button>
+      <button id="downloadLogBtn" class="btn-ghost">Download Log</button>
     </div>
   </div>
 </div>
 
 <script>
+/* DOM refs */
+const numbersEl = document.getElementById('numbers');
+const messageEl = document.getElementById('message');
+const delayEl = document.getElementById('delay');
+const parsedCountEl = document.getElementById('parsedCount');
+
+const prevBtn = document.getElementById('prevBtn');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resumeBtn = document.getElementById('resumeBtn');
+const stopBtn = document.getElementById('stopBtn');
+const nextBtn = document.getElementById('nextBtn');
+const fileBtn = document.getElementById('fileBtn');
+const fileInput = document.getElementById('fileUpload');
+
+const copyMsgBtn = document.getElementById('copyMsgBtn');
+const pasteBtn = document.getElementById('pasteBtn');
+const clearBtn = document.getElementById('clearBtn');
+
+const progressFill = document.getElementById('progressFill');
+const progressPct = document.getElementById('progressPct');
+const totalCount = document.getElementById('totalCount');
+const sentCount = document.getElementById('sentCount');
+const remainingCount = document.getElementById('remainingCount');
+const delayLabel = document.getElementById('delayLabel');
+const timerText = document.getElementById('timerText');
+
+const prevNumber = document.getElementById('prevNumber');
+const currentNumber = document.getElementById('currentNumber');
+const nextNumber = document.getElementById('nextNumber');
+
+const logEl = document.getElementById('log');
+const copyLogBtn = document.getElementById('copyLogBtn');
+const downloadLogBtn = document.getElementById('downloadLogBtn');
+
 /* state */
-let numbers = [];
-let message = "";
-let delay = 15000;
-let index = 0;
+let list = [];              // array of numbers
+let currentIndex = 0;       // index of the NEXT to open or the current depending on flow
 let paused = false;
 let stopped = false;
+
 let countdownInterval = null;
 let scheduledTimeout = null;
-let logEl = document.getElementById("log");
+let endTime = null;         // timestamp when next scheduled open should happen
+let remainingMs = null;     // remaining ms stored on pause
 
 /* helpers */
-function parseNumbersRaw(raw){
-  return raw.split(/[\n,;]+/)
-    .map(s => s.trim().replace(/[^\d+]/g,""))
-    .filter(s => s.length >= 8);
-}
-
-function formatTime(ts = Date.now()){
-  const d = new Date(ts);
-  return d.toLocaleTimeString();
-}
-
-function addLog(msg, cls){
-  const div = document.createElement("div");
-  div.className = "log-item";
-  div.innerHTML = `<div class="log-time">${formatTime()}</div><div class="log-status ${cls||""}">${msg}</div>`;
+function addLog(text, cls=''){
+  const div = document.createElement('div');
+  div.className = 'log-item ' + cls;
+  const time = new Date().toLocaleTimeString();
+  div.innerHTML = `<span class="log-time">${time}</span> — ${escapeHtml(text)}`;
   logEl.prepend(div);
 }
+function escapeHtml(s){ return (s||'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
-function updateCounts(){
-  document.getElementById("totalCount").innerText = numbers.length;
-  document.getElementById("sentCount").innerText = index;
-  document.getElementById("remainingCount").innerText = Math.max(numbers.length - index, 0);
-  const pct = numbers.length === 0 ? 0 : Math.round((index / numbers.length) * 100);
-  document.getElementById("progressFill").style.width = pct + "%";
-  document.getElementById("progressPct").innerText = pct + "%";
-  document.getElementById("parsedCount").innerText = numbers.length;
-  document.getElementById("delayLabel").innerText = (delay||0) + "ms";
+function parseNumbers(raw){
+  if(!raw) return [];
+  return raw.split(/[\n,;]+/)
+    .map(x => x.trim().replace(/[^\d]/g,''))
+    .filter(x => x.length >= 8);
 }
 
-function setButtons({start, pause, resume, stop}){
-  document.getElementById("startBtn").disabled = !start;
-  document.getElementById("pauseBtn").disabled = !pause;
-  document.getElementById("resumeBtn").disabled = !resume;
-  document.getElementById("stopBtn").disabled = !stop;
+/* import — detect first numeric column dynamically */
+function handleFile(event){
+  const file = event.target.files[0];
+  if (!file) return;
+
+  const fileName = file.name.toLowerCase();
+  const reader = new FileReader();
+
+  reader.onload = function (e) {
+    let rows = [];
+
+    // ✅ If TXT file - simple extract
+    if (fileName.endsWith(".txt")) {
+      const text = e.target.result;
+      const extracted = text
+        .split(/[\n,; ]+/)
+        .map(n => n.trim().replace(/[^\d]/g, ""))
+        .filter(n => n.length >= 8);
+
+      document.getElementById("numbers").value = extracted.join("\n");
+      document.getElementById("parsedCount").innerText = extracted.length;
+      addLog(`✅ Imported ${extracted.length} numbers from TXT`);
+      return;
+    }
+
+    // ✅ CSV / XLSX processing
+    if (fileName.endsWith(".csv")) {
+      const text = e.target.result;
+      rows = text.split(/\r?\n/).map(r => r.split(","));
+    } else {
+      const data = e.target.result;
+      const workbook = XLSX.read(data, { type: "binary" });
+      const sheet = workbook.Sheets[workbook.SheetNames[0]];
+
+      rows = XLSX.utils.sheet_to_json(sheet, {
+        header: 1,
+        raw: false,
+        defval: ""
+      });
+    }
+
+    // ✅ Detect first column containing phone numbers
+    let detectedColumn = -1;
+    const maxCols = Math.max(...rows.map(r => r.length));
+
+    for (let col = 0; col < maxCols; col++) {
+      for (let r = 0; r < rows.length; r++) {
+        const cell = (rows[r][col] + "").replace(/[^\d]/g, "");
+        if (cell.length >= 8) {
+          detectedColumn = col;
+          break;
+        }
+      }
+      if (detectedColumn !== -1) break;
+    }
+
+    if (detectedColumn === -1) {
+      alert("❌ No valid phone numbers found.");
+      return;
+    }
+
+    const extracted = rows
+      .map(row => (row[detectedColumn] + "").replace(/[^\d]/g, ""))
+      .filter(n => n.length >= 8);
+
+    document.getElementById("numbers").value = extracted.join("\n");
+    document.getElementById("parsedCount").innerText = extracted.length;
+
+    addLog(`✅ Imported ${extracted.length} numbers from Excel/CSV`);
+  };
+
+  if (fileName.endsWith(".txt") || fileName.endsWith(".csv"))
+    reader.readAsText(file);
+  else
+    reader.readAsBinaryString(file);
 }
 
-/* timer / scheduling */
+/* UI updates */
+function updateUI(){
+  const total = list.length;
+  const sent = Math.max(0, currentIndex);
+  totalCount.innerText = total;
+  sentCount.innerText = sent;
+  remainingCount.innerText = Math.max(0, total - sent);
+  parsedCountEl.innerText = total;
+  const pct = total === 0 ? 0 : Math.round((sent/total)*100);
+  progressFill.style.width = pct + '%';
+  progressPct.innerText = pct + '%';
+  delayLabel.innerText = (parseInt(delayEl.value) || 0) + 'ms';
+  prevNumber.innerText = list[currentIndex-1] || '—';
+  currentNumber.innerText = list[currentIndex] || '—';
+  nextNumber.innerText = list[currentIndex+1] || '—';
+  // prev/next enable
+  prevBtn.disabled = currentIndex <= 0;
+  nextBtn.disabled = currentIndex >= list.length - 1;
+}
+
+/* open a number immediately (used by start, prev, next, resume if needed) */
+function openCurrent(manualOpen = false){
+  if(stopped) return;
+  if(list.length === 0) return;
+
+  // if currentIndex beyond end, finalize
+  if(currentIndex >= list.length){
+    finalize();
+    return;
+  }
+
+  const num = list[currentIndex];
+  const msg = messageEl.value || '';
+  const url = `https://wa.me/${num}?text=${encodeURIComponent(msg)}`;
+
+  try {
+    window.open(url, '_blank');
+    addLog(`Opened: ${num}`, 'status-sent');
+  } catch(e){
+    addLog(`Failed to open: ${num}`, 'status-stopped');
+  }
+
+  // increment index only if we opened in the regular flow (start/auto/after manual open we still want to advance)
+  // For Prev/Next we already adjusted currentIndex BEFORE calling openCurrent (see handlers)
+  currentIndex++;
+  updateUI();
+
+  // schedule next only if not at end
+  if(currentIndex < list.length && !paused && !stopped){
+    scheduleNext(parseInt(delayEl.value) || 15000);
+  } else if(currentIndex >= list.length){
+    finalize();
+  }
+}
+
+/* schedule next open after ms */
+function scheduleNext(ms){
+  clearTimers();
+  const start = Date.now();
+  endTime = start + ms;
+  timerText.innerText = Math.ceil(ms/1000) + 's';
+
+  countdownInterval = setInterval(()=>{
+    if(paused || stopped){ clearInterval(countdownInterval); countdownInterval = null; return; }
+    const rem = endTime - Date.now();
+    timerText.innerText = (rem > 0 ? Math.ceil(rem/1000) + 's' : '0s');
+    if(rem <= 0){ clearInterval(countdownInterval); countdownInterval = null; }
+  }, 250);
+
+  scheduledTimeout = setTimeout(()=>{
+    scheduledTimeout = null;
+    if(!paused && !stopped) {
+      openCurrent();
+    }
+  }, ms);
+}
+
+/* clear timers */
 function clearTimers(){
   if(countdownInterval){ clearInterval(countdownInterval); countdownInterval = null; }
   if(scheduledTimeout){ clearTimeout(scheduledTimeout); scheduledTimeout = null; }
+  endTime = null;
+  remainingMs = null;
+  timerText.innerText = '—';
 }
 
-function runCountdown(seconds){
+/* finalize when done */
+function finalize(){
   clearTimers();
-  document.getElementById("timerText").innerText = seconds + "s";
-  countdownInterval = setInterval(()=>{
-    if(paused || stopped){ clearInterval(countdownInterval); countdownInterval = null; return; }
-    seconds--;
-    document.getElementById("timerText").innerText = (seconds>0? seconds + "s":"0s");
-    if(seconds <= 0){ clearInterval(countdownInterval); countdownInterval=null; }
-  },1000);
+  updateUI();
+  addLog('All numbers processed — Completed ✅', 'status-sent');
+  toggleButtons({start:true,pause:false,resume:false,stop:false,nav:false});
+  timerText.innerText = '—';
+  stopped = true;
 }
 
-/* main flow */
+/* control handlers */
 function startSending(){
-  paused = false; stopped = false;
-  const raw = document.getElementById("numbers").value.trim();
-  message = document.getElementById("message").value;
-  delay = parseInt(document.getElementById("delay").value) || 15000;
-
-  numbers = parseNumbersRaw(raw);
-
-  if(numbers.length === 0){ alert("No valid numbers found."); return; }
-
-  index = 0;
-  updateCounts();
-  addLog("Started sending to " + numbers.length + " numbers", "status-pending");
-  updateStatus("Running");
-  setButtons({start:false,pause:true,resume:false,stop:true});
-  openNext();
+  // prepare list
+  const raw = numbersEl.value.trim();
+  list = parseNumbers(raw);
+  if(list.length === 0){ alert('No valid numbers found. Paste numbers or upload a file.'); return; }
+  currentIndex = 0;
+  paused = false;
+  stopped = false;
+  addLog(`Started sending to ${list.length} numbers`, 'status-pending');
+  updateUI();
+  toggleButtons({start:false,pause:true,resume:false,stop:true,nav:true});
+  // open first immediately
+  openCurrent();
 }
 
 function pauseSending(){
-  if(stopped) return;
+  if(paused || stopped) return;
+  // compute remaining ms
+  if(endTime) remainingMs = Math.max(0, endTime - Date.now());
   paused = true;
   clearTimers();
-  updateStatus("Paused");
-  addLog("Paused", "status-pending");
-  setButtons({start:false,pause:false,resume:true,stop:true});
+  addLog('Paused', 'status-pending');
+  toggleButtons({start:false,pause:false,resume:true,stop:true,nav:true});
 }
 
 function resumeSending(){
   if(!paused || stopped) return;
   paused = false;
-  updateStatus("Resuming...");
-  addLog("Resumed", "status-pending");
-  setButtons({start:false,pause:true,resume:false,stop:true});
-  openNext();
+  addLog('Resumed', 'status-pending');
+  toggleButtons({start:false,pause:true,resume:false,stop:true,nav:true});
+  // if there was remainingMs, resume countdown; otherwise if there are items left schedule full delay
+  if(remainingMs && remainingMs > 0){
+    scheduleNext(remainingMs);
+    remainingMs = null;
+  } else {
+    scheduleNext(parseInt(delayEl.value) || 15000);
+  }
 }
 
 function stopSending(){
   stopped = true;
   paused = false;
   clearTimers();
-  updateStatus("Stopped");
-  addLog("Stopped by user", "status-stopped");
-  setButtons({start:true,pause:false,resume:false,stop:false});
-  document.getElementById("timerText").innerText = "—";
+  addLog('Stopped by user', 'status-stopped');
+  toggleButtons({start:true,pause:false,resume:false,stop:false,nav:false});
 }
 
-function openNext(){
-  // avoid duplicate scheduling
-  if(paused || stopped) return;
-  if(index >= numbers.length){
-    updateStatus("Completed");
-    addLog("All links opened.", "status-sent");
-    setButtons({start:true,pause:false,resume:false,stop:false});
-    document.getElementById("timerText").innerText = "—";
-    updateCounts();
-    return;
-  }
+/* prev / next immediate navigation */
+function goPrev(){
+  if(currentIndex <= 0) return;
+  // move pointer back one and open immediately
+  currentIndex = Math.max(0, currentIndex - 1);
+  clearTimers();
+  openCurrent(true);
+}
 
-  const num = numbers[index];
-  const target = document.getElementById("openTarget").value || "_blank";
-  const url = `https://wa.me/${num}?text=${encodeURIComponent(message)}`;
+function goNext(){
+  if(currentIndex >= list.length - 1) return;
+  // open next immediately: do not increment further ahead of nextIndex logic
+  // currentIndex already points to next to open, so openCurrent will open current index
+  clearTimers();
+  openCurrent(true);
+}
 
+/* toggle enable/disable of top buttons */
+function toggleButtons({start=true,pause=false,resume=false,stop=false,nav=false} = {}){
+  startBtn.disabled = !start;
+  pauseBtn.disabled = !pause;
+  resumeBtn.disabled = !resume;
+  stopBtn.disabled = !stop;
+  prevBtn.disabled = !nav || currentIndex <= 0;
+  nextBtn.disabled = !nav || currentIndex >= list.length - 1;
+}
+
+/* CSV/XLSX file UI wiring */
+fileBtn.addEventListener('click', ()=> fileInput.click());
+fileInput.addEventListener('change', handleFile);
+
+/* paste / clear handlers */
+pasteBtn.addEventListener('click', async ()=>{
   try{
-    window.open(url, target);
-    addLog(`Opened: ${num}`, "status-sent");
+    const text = await navigator.clipboard.readText();
+    if(!text){ alert('Clipboard is empty'); return; }
+    numbersEl.value = text;
+    parsedCountEl.innerText = parseNumbers(text).length;
+    addLog('Pasted numbers from clipboard', 'status-pending');
   }catch(e){
-    addLog(`Failed to open: ${num}`, "status-stopped");
+    alert('Unable to read clipboard. Paste manually.');
   }
-
-  index++;
-  updateCounts();
-
-  // schedule next
-  runCountdown(Math.ceil(delay/1000));
-  clearTimeout(scheduledTimeout);
-  scheduledTimeout = setTimeout(()=>{
-    scheduledTimeout = null;
-    if(!paused && !stopped) openNext();
-  }, delay);
-}
-
-/* UI helpers */
-function updateStatus(text){ document.getElementById("statusText").innerText = text; }
-
-function showPreview(){
-  const msg = document.getElementById("message").value;
-  alert("Message preview:\n\n" + msg);
-}
-
-function copyMessage(){
-  navigator.clipboard?.writeText(document.getElementById("message").value)
-    .then(()=> alert("Message copied to clipboard"))
-    .catch(()=> alert("Unable to copy"));
-}
-
-function pasteNumbers(){
-  navigator.clipboard?.readText().then(t=>{
-    if(t){ document.getElementById("numbers").value = t; document.getElementById("parsedCount").innerText = parseNumbersRaw(t).length; }
-  }).catch(()=> alert("Paste unavailable"));
-}
-
-function clearNumbers(){
-  document.getElementById("numbers").value = "";
-  document.getElementById("parsedCount").innerText = "0";
-}
-
-function importSample(){
-  const sample = "919876543210\n919876543211\n919876543212";
-  document.getElementById("numbers").value = sample;
-  document.getElementById("parsedCount").innerText = 3;
-}
-
-/* keep UI in sync on change */
-document.getElementById("numbers").addEventListener("input", e=>{
-  document.getElementById("parsedCount").innerText = parseNumbersRaw(e.target.value).length;
 });
-document.getElementById("delay").addEventListener("input", e=>{
-  document.getElementById("delayLabel").innerText = (parseInt(e.target.value)||0) + "ms";
+clearBtn.addEventListener('click', ()=>{
+  numbersEl.value = '';
+  parsedCountEl.innerText = '0';
 });
 
-/* init */
-updateCounts();
-setButtons({start:true,pause:false,resume:false,stop:false});
-updateStatus("Waiting...");
-addLog("Ready", "");
+/* copy message */
+copyMsgBtn.addEventListener('click', async ()=>{
+  try{ await navigator.clipboard.writeText(messageEl.value || ''); alert('Message copied to clipboard'); }
+  catch(e){ alert('Unable to copy message'); }
+});
+
+/* top control events */
+startBtn.addEventListener('click', startSending);
+pauseBtn.addEventListener('click', pauseSending);
+resumeBtn.addEventListener('click', resumeSending);
+stopBtn.addEventListener('click', stopSending);
+prevBtn.addEventListener('click', goPrev);
+nextBtn.addEventListener('click', goNext);
+
+/* log copy/download */
+copyLogBtn.addEventListener('click', async ()=>{
+  try {
+    const text = Array.from(logEl.querySelectorAll('.log-item')).map(n=>n.innerText).join('\n');
+    await navigator.clipboard.writeText(text);
+    alert('Log copied to clipboard');
+  } catch {
+    alert('Unable to copy log');
+  }
+});
+downloadLogBtn.addEventListener('click', ()=>{
+  const text = Array.from(logEl.querySelectorAll('.log-item')).map(n=>n.innerText).join('\n');
+  const blob = new Blob([text], {type:'text/plain'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'activity_log.txt'; a.click(); URL.revokeObjectURL(a.href);
+});
+
+/* keep UI in sync when numbers or delay edited */
+numbersEl.addEventListener('input', ()=> parsedCountEl.innerText = parseNumbers(numbersEl.value).length );
+delayEl.addEventListener('input', ()=> delayLabel.innerText = (parseInt(delayEl.value) || 0) + 'ms' );
+
+/* initialize UI */
+toggleButtons({start:true,pause:false,resume:false,stop:false,nav:false});
+updateUI();
+addLog('Ready');
+
 </script>
 </body>
 </html>
